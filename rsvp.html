@@ -291,7 +291,7 @@
 
 
     <div class="submit-row">
-      <p class="privacy">Your reply goes only to the organizing team. It is filed privately and is never shown to other guests.</p>
+      <p class="privacy">Your reply goes only to the organizing team. It is filed privately and is never shown to other guests. <b>You will receive a confirmation email within a few minutes of sending it.</b> If it does not arrive, check your spam folder. If it is not there, please assume your RSVP did not go through and send it again, or write to laura.matta@yale.edu.</p>
       <button class="btn" type="submit" id="send" disabled>Send my reply</button>
     </div>
   </form>
@@ -300,7 +300,8 @@
     <div class="card">
       <h2>Thank you. Your reply is in.</h2>
       <p class="muted"><span id="done-text"></span> If anything changes before April, come back to this page and send the form again; your latest reply replaces the earlier one.</p>
-      <p class="muted" id="receipt" hidden>We have emailed a copy to <b id="receipt-to"></b>. If it does not arrive within an hour, please check your spam folder, then write to laura.matta@yale.edu.</p>
+      <p id="receipt" hidden><b>You will receive a confirmation email at <span id="receipt-to"></span> within a few minutes.</b> If it does not arrive, check your spam folder. If it is not there, please assume your RSVP did not go through and send it again, or write to laura.matta@yale.edu.</p>
+      <p id="no-receipt" hidden><b>Your reply is saved, so you do not need to send it again.</b> We could not email your confirmation just now. It may arrive later, or the organizers will confirm with you directly.</p>
       <div class="summary" id="summary"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px"><a class="btn" href="index.html#schedule">Review the program</a><button class="btn ghost" type="button" id="again">Change my answers</button></div>
     </div>
@@ -468,6 +469,7 @@
   function finish(d, receipt) {
     document.getElementById("done-text").textContent = d.attending === "no" ? "We have recorded that you cannot join us, and we are sorry to miss you." : "We have recorded your answers for the organizing team and look forward to welcoming you to New Haven.";
     document.getElementById("receipt").hidden = !receipt;
+    document.getElementById("no-receipt").hidden = receipt;
     document.getElementById("receipt-to").textContent = d.email;
     const sum = document.getElementById("summary");
     sum.innerHTML = "";

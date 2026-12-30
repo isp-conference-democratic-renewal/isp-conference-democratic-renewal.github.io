@@ -187,7 +187,7 @@
       </div>
     </section>
     <div class="submit-row">
-      <p class="privacy">Your essay goes only to the organizing team until it is circulated to the panel.</p>
+      <p class="privacy">Your essay goes only to the organizing team until it is circulated to the panel. <b>You will receive a confirmation email within a few minutes of sending it.</b> If it does not arrive, check your spam folder. If it is not there, please assume your essay did not go through and send it again, or write to laura.matta@yale.edu.</p>
       <button class="btn" type="submit" id="send" disabled>Send my essay</button>
     </div>
   </form>
@@ -196,7 +196,8 @@
     <div class="card">
       <h2>Thank you. Your essay is in.</h2>
       <p class="muted">We have it, and we will circulate it with the other essays before the conference. To send a revised version, come back here and submit again; the latest one is the one we use.</p>
-      <p class="muted" id="receipt" hidden>We have emailed a confirmation to <b id="receipt-to"></b>. If it does not arrive within an hour, please check your spam folder, then write to laura.matta@yale.edu.</p>
+      <p id="receipt" hidden><b>You will receive a confirmation email at <span id="receipt-to"></span> within a few minutes.</b> If it does not arrive, check your spam folder. If it is not there, please assume your essay did not go through and send it again, or write to laura.matta@yale.edu.</p>
+      <p id="no-receipt" hidden><b>Your essay is saved, so you do not need to send it again.</b> We could not email your confirmation just now. It may arrive later, or the organizers will confirm with you directly.</p>
       <div class="summary" id="summary"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px"><a class="btn" href="index.html#schedule">Review the program</a><a class="btn ghost" href="rsvp.html">Back to the invitation</a></div>
     </div>
@@ -312,6 +313,7 @@
 
   function finish(d, f, receipt) {
     document.getElementById("receipt").hidden = !receipt;
+    document.getElementById("no-receipt").hidden = receipt;
     document.getElementById("receipt-to").textContent = d.email;
     const sum = document.getElementById("summary"); sum.innerHTML = "";
     for (const [k, v] of [["Name", d.name], ["Email", d.email], ["File", f.name], ["Note", d.note || "None"]]) {
