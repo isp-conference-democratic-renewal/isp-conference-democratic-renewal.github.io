@@ -164,6 +164,14 @@
 
   <form id="rsvp" novalidate autocomplete="on">
     <div id="notice" class="notice" role="alert"></div>
+    <noscript><div class="notice show bad">This form needs JavaScript, which is off or blocked in your browser. Please reply by email to laura.matta@yale.edu instead.</div></noscript>
+    <div id="rescue" class="card" hidden>
+      <h3>Send it by email instead</h3>
+      <p class="muted" style="margin:6px 0 12px">We could not confirm that your reply was recorded. The button opens an email to the organizers with your answers already written. If no email opens, copy the text below and send it to <b>laura.matta@yale.edu</b>.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><a class="btn" id="rescue-mail" href="mailto:laura.matta@yale.edu">Email my answers</a><button class="btn ghost" type="button" id="rescue-copy">Copy my answers</button></div>
+      <label class="vh" for="rescue-text">Your answers</label><textarea id="rescue-text" readonly rows="8"></textarea>
+    </div>
+
 
     <section class="card">
       <div class="card-head"><span class="num">i</span><div><h3>Will you be able to join us?</h3><p>One answer, so we can confirm your place.</p></div></div>
@@ -193,9 +201,9 @@
       </div>
       <div class="field" id="f-bio">
         <label for="bio">A short bio for the conference website <span class="muted" style="font-weight:400">(optional)</span></label>
-        <textarea id="bio" name="bio" maxlength="1200" placeholder="For example: Jane Doe is Professor of Law at … Her work focuses on … She is the author of …" aria-describedby="h-bio e-bio"></textarea>
+        <textarea id="bio" name="bio" placeholder="For example: Jane Doe is Professor of Law at … Her work focuses on … She is the author of …" aria-describedby="h-bio e-bio"></textarea>
         <span class="hint" id="h-bio">Only if you would like us to display one on the speakers page: two or three sentences in the third person, as you would like them to appear beside your name. We publish it only once you have confirmed, and you can send a revised version at any time.</span>
-        <span class="err" id="e-bio">Please keep this under 1,200 characters.</span>
+        <span class="err" id="e-bio">Please keep this under 3,000 characters.</span>
       </div>
     </section>
 
@@ -256,7 +264,7 @@
         </fieldset>
         <div class="field" id="f-travel_from">
           <label for="travel_from">Where will you be traveling from?</label>
-          <input id="travel_from" name="travel_from" type="text" maxlength="300" placeholder="City, and by air, rail or car if you know" aria-describedby="e-travel_from">
+          <input id="travel_from" name="travel_from" type="text" placeholder="City, and by air, rail or car if you know" aria-describedby="e-travel_from">
           <span class="err" id="e-travel_from">Please keep this under 300 characters.</span>
         </div>
       </div>
@@ -266,7 +274,7 @@
       <div class="card-head"><span class="num">vi</span><div><h3>Dietary restrictions and allergies</h3><p>Optional. We pass this on to the caterers.</p></div></div>
       <div class="field" id="f-dietary">
         <label for="dietary">Anything we should know?</label>
-        <textarea id="dietary" name="dietary" maxlength="2000" placeholder="For example: vegetarian, vegan, gluten-free, halal, kosher, a nut allergy." aria-describedby="h-dietary e-dietary"></textarea>
+        <textarea id="dietary" name="dietary" placeholder="For example: vegetarian, vegan, gluten-free, halal, kosher, a nut allergy." aria-describedby="h-dietary e-dietary"></textarea>
         <span class="hint" id="h-dietary">Please list any dietary restrictions, food allergies or preferences.</span>
         <span class="err" id="e-dietary">Please keep this under 2,000 characters.</span>
       </div>
@@ -276,22 +284,24 @@
       <div class="card-head"><span class="num">vii</span><div><h3>Anything else</h3><p>Questions, constraints, colleagues you would like us to include. Optional.</p></div></div>
       <div class="field" id="f-comments">
         <label for="comments">Your message to the organizers</label>
-        <textarea id="comments" name="comments" maxlength="4000" aria-describedby="e-comments"></textarea>
+        <textarea id="comments" name="comments" aria-describedby="e-comments"></textarea>
         <span class="err" id="e-comments">Please keep this under 4,000 characters.</span>
       </div>
     </section>
 
 
     <div class="submit-row">
-      <p class="privacy">Your reply goes only to the organizing team. It is filed privately and is never shown to other guests.</p>
-      <button class="btn" type="submit" id="send">Send my reply</button>
+      <p class="privacy">Your reply goes only to the organizing team. It is filed privately and is never shown to other guests. <b>You will receive a confirmation email within a few minutes of sending it.</b> If it does not arrive, check your spam folder. If it is not there, please assume your RSVP did not go through and send it again, or write to laura.matta@yale.edu.</p>
+      <button class="btn" type="submit" id="send" disabled>Send my reply</button>
     </div>
   </form>
 
   <section class="done" id="done" aria-live="polite">
     <div class="card">
       <h2>Thank you. Your reply is in.</h2>
-      <p class="muted">We have recorded your answers for the organizing team and look forward to welcoming you to New Haven. If anything changes before April, come back to this page and send the form again; your latest reply replaces the earlier one.</p>
+      <p class="muted"><span id="done-text"></span> If anything changes before April, come back to this page and send the form again; your latest reply replaces the earlier one.</p>
+      <p id="receipt" hidden><b>You will receive a confirmation email at <span id="receipt-to"></span> within a few minutes.</b> If it does not arrive, check your spam folder. If it is not there, please assume your RSVP did not go through and send it again, or write to laura.matta@yale.edu.</p>
+      <p id="no-receipt" hidden><b>Your reply is saved, so you do not need to send it again.</b> We could not email your confirmation just now. It may arrive later, or the organizers will confirm with you directly.</p>
       <div class="summary" id="summary"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px"><a class="btn" href="index.html#schedule">Review the program</a><button class="btn ghost" type="button" id="again">Change my answers</button></div>
     </div>
@@ -314,7 +324,7 @@
   const WORDS = { yes: "Yes", no: "No", attending: "Attending", not_attending: "Not attending", need_room: "Room needed", no_room: "No room needed", request: "Requested", not_needed: "Not needed" };
   const CHOICES = { attending: ["yes", "no"], thursday_dinner: ["attending", "not_attending"], friday_dinner: ["attending", "not_attending"], hotel_thursday: ["need_room", "no_room"], hotel_friday: ["need_room", "no_room"], travel: ["request", "not_needed"] };
   const LOGISTICS = ["thursday_dinner", "friday_dinner", "hotel_thursday", "hotel_friday", "travel"];   // only asked of those who accept
-  const TEXT = { travel_from: 300, dietary: 2000, comments: 4000, bio: 1200 };
+  const TEXT = { travel_from: 300, dietary: 2000, comments: 4000, bio: 3000 };   // checked on sending, with a message: a pasted text is never cut short
 
   // Show the real addresses in the pointer cards, whatever domain the page is served from.
   try {
@@ -334,7 +344,7 @@
   const notice = document.getElementById("notice");
   const send = document.getElementById("send");
   const done = document.getElementById("done");
-  let busy = false;
+  let busy = false, lastTried = "";
 
   const field = k => document.getElementById("f-" + k);
   const mark = (k, bad) => field(k).classList.toggle("invalid", bad);
@@ -364,7 +374,7 @@
     return bad;
   }
 
-  function show(kind, text) { notice.className = "notice show " + kind; notice.textContent = text; }
+  function show(kind, text) { notice.className = "notice show " + kind; notice.textContent = text; if (kind === "bad") notice.scrollIntoView({ block: "center" }); }
   function hide() { notice.className = "notice"; notice.textContent = ""; }
 
   function configured() { return /^https:\/\/\S+$/.test(RSVP_ENDPOINT) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(RSVP_ENDPOINT); }
@@ -399,10 +409,31 @@
     return out;
   }
 
+  // Closing the page while a reply is on its way asks first.
+  window.addEventListener("beforeunload", e => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
+
+  // When sending fails: the same answers as an email to the organizers, or as text to copy.
+  const RESCUE_EMAIL = "laura.matta@yale.edu";
+  const rescue = document.getElementById("rescue");
+  function showRescue(subject, text) {
+    document.getElementById("rescue-text").value = text;
+    // Some mail programs refuse very long links, so a long reply is shortened there and stays whole in the box.
+    let body = text;
+    while (encodeURIComponent(body).length > 1700) body = body.slice(0, -40);
+    if (body !== text) body += "\n[shortened: please paste the full text from the page]";
+    document.getElementById("rescue-mail").href = "mailto:" + RESCUE_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+    rescue.hidden = false;
+  }
+  document.getElementById("rescue-copy").addEventListener("click", async e => {
+    const box = document.getElementById("rescue-text"), b = e.currentTarget; box.select();
+    let ok = false; try { await navigator.clipboard.writeText(box.value); ok = true; } catch (err) { try { ok = document.execCommand("copy"); } catch (err2) {} }
+    b.textContent = ok ? "Copied" : "Press Ctrl+C or ⌘C to copy";
+  });
+
   form.addEventListener("submit", async e => {
     e.preventDefault();
     if (busy || !configured()) return;
-    hide();
+    hide(); rescue.hidden = true;
     const d = read();
     const bad = validate(d);
     if (bad.length) {
@@ -411,25 +442,38 @@
       if (first) first.focus();
       return;
     }
+    // The token marks a retry of the same answers. Once an answer changes it is a new reply, never taken for a repeat.
+    const { token: used, ...rest } = d, now = JSON.stringify(rest);
+    if (lastTried && lastTried !== now) token = d.token = newToken();
+    lastTried = now;
     busy = true; send.disabled = true; send.textContent = "Sending…";
     let out;
     try { out = await post(d); } catch (err) { out = { status: 0, body: null }; }
     busy = false; send.disabled = false; send.textContent = "Send my reply";
-    if (conclusive(out) && out.body.ok === true) { token = newToken(); finish(d); return; }
-    if (out.body && Array.isArray(out.body.fields)) {
+    if (conclusive(out) && out.body.ok === true) { token = newToken(); finish(d, out.body.receipt === true); return; }
+    if (out.body && Array.isArray(out.body.fields) && out.body.fields.some(k => field(k))) {
       for (const k of out.body.fields) if (field(k)) mark(k, true);
       show("bad", "A few answers need a second look. They are marked below.");
       return;
     }
     if (out.status === 429 || (out.body && out.body.error === "busy")) { show("bad", "Many replies are arriving at once. Please wait a moment and press Send again; your answers are still here."); return; }
-    show("bad", "We could not record your reply just now. Nothing was lost: your answers are still here, so please try sending again in a moment. If it keeps failing, reply to your invitation email instead.");
+    show("bad", "We could not record your reply just now. Nothing was lost: your answers are still here, so please try sending again in a moment. If it keeps failing, use the email button below.");
+    showRescue("RSVP from " + d.name, summaryRows(d).map(([k, v]) => LABELS[k] + ": " + v).join("\n"));
   });
+  send.disabled = !configured();
 
-  function finish(d) {
+  function summaryRows(d) {
+    return [["attending", WORDS[d.attending]], ["name", d.name], ["email", d.email], ...Object.keys(CHOICES).filter(k => k !== "attending" && !(d.attending === "no" && LOGISTICS.includes(k))).map(k => [k, WORDS[d[k]] || "Not asked"]),
+      ["travel_from", d.travel_from || "Not given"], ["dietary", d.dietary || "None given"], ["comments", d.comments || "None"], ["bio", d.bio || "Not given"]];
+  }
+  function finish(d, receipt) {
+    document.getElementById("done-text").textContent = d.attending === "no" ? "We have recorded that you cannot join us, and we are sorry to miss you." : "We have recorded your answers for the organizing team and look forward to welcoming you to New Haven.";
+    document.getElementById("receipt").hidden = !receipt;
+    document.getElementById("no-receipt").hidden = receipt;
+    document.getElementById("receipt-to").textContent = d.email;
     const sum = document.getElementById("summary");
     sum.innerHTML = "";
-    const rows = [["attending", WORDS[d.attending]], ["name", d.name], ["email", d.email], ...Object.keys(CHOICES).filter(k => k !== "attending" && !(d.attending === "no" && LOGISTICS.includes(k))).map(k => [k, WORDS[d[k]] || "Not asked"]),
-      ["travel_from", d.travel_from || "Not given"], ["dietary", d.dietary || "None given"], ["comments", d.comments || "None"], ["bio", d.bio || "Not given"]];
+    const rows = summaryRows(d);
     for (const [k, v] of rows) {
       const el = document.createElement("div");
       const kk = document.createElement("div"); kk.className = "k"; kk.textContent = LABELS[k];
