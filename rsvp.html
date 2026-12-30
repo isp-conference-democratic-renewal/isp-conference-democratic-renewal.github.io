@@ -281,8 +281,6 @@
       </div>
     </section>
 
-    <!-- Left empty by people; filled in by some automated submitters, which the collector then ignores. -->
-    <div class="vh" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
 
     <div class="submit-row">
       <p class="privacy">Your reply goes only to the organizing team. It is filed privately and is never shown to other guests.</p>
@@ -347,7 +345,6 @@
     const data = {
       name: clean(fd.get("name")).replace(/\s+/g, " "),
       email: clean(fd.get("email")),
-      website: String(fd.get("website") || ""),
       token,
     };
     for (const k of Object.keys(CHOICES)) data[k] = fd.get(k) ? String(fd.get(k)) : "";
@@ -389,7 +386,8 @@
   }
   // Conclusive answers: a filed reply (ok with an id) or a validation verdict. Anything else (a hiccup page, a timeout,
   // a stray answer without an id) is retried with the same token, so a reply is never filed twice and rarely lost.
-  const conclusive = out => out.body && ((out.body.ok === true && typeof out.body.id === "string" && out.body.id.length > 0) || (out.body.ok === false && (Array.isArray(out.body.fields) || out.body.error === "busy")));
+  // The id "accepted" is what the collector gives a reply it threw away as spam, so it never counts as filed.
+  const conclusive = out => out.body && ((out.body.ok === true && typeof out.body.id === "string" && out.body.id.length > 0 && out.body.id !== "accepted") || (out.body.ok === false && (Array.isArray(out.body.fields) || out.body.error === "busy")));
   async function post(d) {
     let out = { status: 0, body: null };
     for (let attempt = 1; attempt <= 3; attempt++) {
