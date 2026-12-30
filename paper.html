@@ -178,7 +178,6 @@
         <span class="err" id="e-note">Please keep this under 2,000 characters.</span>
       </div>
     </section>
-    <div class="vh" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
     <div class="submit-row">
       <p class="privacy">Your essay goes only to the organizing team until it is circulated to the panel.</p>
       <button class="btn" type="submit" id="send">Send my essay</button>
@@ -242,7 +241,7 @@
     if (busy || !configured()) return;
     hide();
     const fd = new FormData(form);
-    const d = { kind: "paper", name: clean(fd.get("name")).replace(/\s+/g, " "), email: clean(fd.get("email")), note: clean(fd.get("note")), website: String(fd.get("website") || ""), token };
+    const d = { kind: "paper", name: clean(fd.get("name")).replace(/\s+/g, " "), email: clean(fd.get("email")), note: clean(fd.get("note")), token };
     const f = paperInput.files && paperInput.files[0];
     const bad = [];
     if (d.name.length < 1 || d.name.length > 200) bad.push("name");
@@ -253,7 +252,8 @@
     if (bad.length) { show("bad", "A few things are missing or need a second look. They are marked below."); const first = field(bad[0]).querySelector("input, textarea"); if (first) first.focus(); return; }
     busy = true; send.disabled = true; send.textContent = "Sending your paper…";
     let out;
-    const conclusive = o => o.body && ((o.body.ok === true && typeof o.body.id === "string" && o.body.id.length > 0) || (o.body.ok === false && (Array.isArray(o.body.fields) || o.body.error === "busy")));
+    // The id "accepted" is what the collector gives a reply it threw away as spam, so it never counts as filed.
+    const conclusive = o => o.body && ((o.body.ok === true && typeof o.body.id === "string" && o.body.id.length > 0 && o.body.id !== "accepted") || (o.body.ok === false && (Array.isArray(o.body.fields) || o.body.error === "busy")));
     try {
       d.paper = { name: f.name, type: typeOf(f), data: await toBase64(f) };
       for (let attempt = 1; attempt <= 3; attempt++) {
