@@ -149,6 +149,14 @@
 
   <form id="paper-form" novalidate autocomplete="on">
     <div id="notice" class="notice" role="alert"></div>
+    <noscript><div class="notice show bad">This form needs JavaScript, which is off or blocked in your browser. Please reply by email to laura.matta@yale.edu instead.</div></noscript>
+    <div id="rescue" class="card" hidden>
+      <h3>Send it by email instead</h3>
+      <p class="muted" style="margin:6px 0 12px">We could not confirm that your essay was recorded. The button opens an email to the organizers with your details already written. Please attach your file to it. If no email opens, copy the text below and send it to <b>laura.matta@yale.edu</b>.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><a class="btn" id="rescue-mail" href="mailto:laura.matta@yale.edu">Email my essay</a><button class="btn ghost" type="button" id="rescue-copy">Copy my details</button></div>
+      <label class="vh" for="rescue-text">Your details</label><textarea id="rescue-text" readonly rows="8"></textarea>
+    </div>
+
     <section class="card">
       <div class="card-head"><span class="num">i</span><div><h3>About you</h3><p>So we can match the essay to your panel.</p></div></div>
       <div class="two">
@@ -174,13 +182,13 @@
       </div>
       <div class="field" id="f-note">
         <label for="note">A note for the organizers</label>
-        <textarea id="note" name="note" maxlength="2000" placeholder="Optional: a working title, a question, or anything we should know." aria-describedby="e-note"></textarea>
+        <textarea id="note" name="note" placeholder="Optional: a working title, a question, or anything we should know." aria-describedby="e-note"></textarea>
         <span class="err" id="e-note">Please keep this under 2,000 characters.</span>
       </div>
     </section>
     <div class="submit-row">
       <p class="privacy">Your essay goes only to the organizing team until it is circulated to the panel.</p>
-      <button class="btn" type="submit" id="send">Send my essay</button>
+      <button class="btn" type="submit" id="send" disabled>Send my essay</button>
     </div>
   </form>
 
@@ -188,6 +196,7 @@
     <div class="card">
       <h2>Thank you. Your essay is in.</h2>
       <p class="muted">We have it, and we will circulate it with the other essays before the conference. To send a revised version, come back here and submit again; the latest one is the one we use.</p>
+      <p class="muted" id="receipt" hidden>We have emailed a confirmation to <b id="receipt-to"></b>. If it does not arrive within an hour, please check your spam folder, then write to laura.matta@yale.edu.</p>
       <div class="summary" id="summary"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px"><a class="btn" href="index.html#schedule">Review the program</a><a class="btn ghost" href="rsvp.html">Back to the invitation</a></div>
     </div>
@@ -209,7 +218,7 @@
   const send = document.getElementById("send");
   const done = document.getElementById("done");
   const paperInput = document.getElementById("paper");
-  let busy = false;
+  let busy = false, lastTried = "";
 
   const field = k => document.getElementById("f-" + k);
   const mark = (k, bad) => field(k).classList.toggle("invalid", bad);
@@ -220,7 +229,7 @@
     const ext = (file.name.split(".").pop() || "").toLowerCase();   // some systems leave the type blank
     return ext === "pdf" ? "application/pdf" : ext === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : ext === "doc" ? "application/msword" : "";
   }
-  function show(kind, text) { notice.className = "notice show " + kind; notice.textContent = text; }
+  function show(kind, text) { notice.className = "notice show " + kind; notice.textContent = text; if (kind === "bad") notice.scrollIntoView({ block: "center" }); }
   function hide() { notice.className = "notice"; notice.textContent = ""; }
   function configured() { return /^https:\/\/\S+$/.test(RSVP_ENDPOINT) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(RSVP_ENDPOINT); }
   if (!configured()) { show("wait", "Submissions are not open yet. Please check back shortly, or reply to your invitation email."); send.disabled = true; }
@@ -236,10 +245,31 @@
     card.hidden = !ok;
   });
 
+  // Closing the page while a reply is on its way asks first.
+  window.addEventListener("beforeunload", e => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
+
+  // When sending fails: the same answers as an email to the organizers, or as text to copy.
+  const RESCUE_EMAIL = "laura.matta@yale.edu";
+  const rescue = document.getElementById("rescue");
+  function showRescue(subject, text) {
+    document.getElementById("rescue-text").value = text;
+    // Some mail programs refuse very long links, so a long reply is shortened there and stays whole in the box.
+    let body = text;
+    while (encodeURIComponent(body).length > 1700) body = body.slice(0, -40);
+    if (body !== text) body += "\n[shortened: please paste the full text from the page]";
+    document.getElementById("rescue-mail").href = "mailto:" + RESCUE_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+    rescue.hidden = false;
+  }
+  document.getElementById("rescue-copy").addEventListener("click", async e => {
+    const box = document.getElementById("rescue-text"), b = e.currentTarget; box.select();
+    let ok = false; try { await navigator.clipboard.writeText(box.value); ok = true; } catch (err) { try { ok = document.execCommand("copy"); } catch (err2) {} }
+    b.textContent = ok ? "Copied" : "Press Ctrl+C or ⌘C to copy";
+  });
+
   form.addEventListener("submit", async e => {
     e.preventDefault();
     if (busy || !configured()) return;
-    hide();
+    hide(); rescue.hidden = true;
     const fd = new FormData(form);
     const d = { kind: "paper", name: clean(fd.get("name")).replace(/\s+/g, " "), email: clean(fd.get("email")), note: clean(fd.get("note")), token };
     const f = paperInput.files && paperInput.files[0];
@@ -250,6 +280,10 @@
     if (!f || !typeOf(f) || f.size === 0 || f.size > MAX) bad.push("paper");
     for (const k of ["name", "email", "note", "paper"]) mark(k, bad.includes(k));
     if (bad.length) { show("bad", "A few things are missing or need a second look. They are marked below."); const first = field(bad[0]).querySelector("input, textarea"); if (first) first.focus(); return; }
+    // The token marks a retry of the same essay. Once a detail or the file changes it is a new one, never taken for a repeat.
+    const now = JSON.stringify([d.name, d.email, d.note, f.name, f.size, f.lastModified]);
+    if (lastTried && lastTried !== now) token = d.token = newToken();
+    lastTried = now;
     busy = true; send.disabled = true; send.textContent = "Sending your paper…";
     let out;
     // The id "accepted" is what the collector gives a reply it threw away as spam, so it never counts as filed.
@@ -269,12 +303,16 @@
       }
     } catch (err) { out = { status: 0, body: null }; }
     busy = false; send.disabled = false; send.textContent = "Send my paper";
-    if (conclusive(out) && out.body.ok === true) { token = newToken(); finish(d, f); return; }
-    if (out.body && Array.isArray(out.body.fields)) { for (const k of out.body.fields) if (field(k)) mark(k, true); show("bad", "Something needs a second look. It is marked below."); return; }
-    show("bad", "We could not receive your paper just now. Nothing was lost: your details are still here, so please try again in a moment. If it keeps failing, email it to the organizers instead.");
+    if (conclusive(out) && out.body.ok === true) { token = newToken(); finish(d, f, out.body.receipt === true); return; }
+    if (out.body && Array.isArray(out.body.fields) && out.body.fields.some(k => field(k))) { for (const k of out.body.fields) if (field(k)) mark(k, true); show("bad", "Something needs a second look. It is marked below."); return; }
+    show("bad", "We could not receive your paper just now. Nothing was lost: your details are still here, so please try again in a moment. If it keeps failing, use the email button below and attach your file.");
+    showRescue("Essay from " + d.name, "Name: " + d.name + "\nEmail: " + d.email + "\nFile (please attach it): " + f.name + "\nNote: " + (d.note || "None"));
   });
+  send.disabled = !configured();
 
-  function finish(d, f) {
+  function finish(d, f, receipt) {
+    document.getElementById("receipt").hidden = !receipt;
+    document.getElementById("receipt-to").textContent = d.email;
     const sum = document.getElementById("summary"); sum.innerHTML = "";
     for (const [k, v] of [["Name", d.name], ["Email", d.email], ["File", f.name], ["Note", d.note || "None"]]) {
       const el = document.createElement("div"); const kk = document.createElement("div"); kk.className = "k"; kk.textContent = k;
